@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>出版社后台原型 - 样书先验收</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2212%22 fill=%22%23426d55%22/><text x=%2232%22 y=%2244%22 text-anchor=%22middle%22 font-size=%2238%22 fill=%22white%22>书</text></svg>">
+  <style>
+    :root {
+      --ink: #26302d;
+      --muted: #6f776f;
+      --paper: #f7f0df;
+      --paper-deep: #eee2c7;
+      --green: #426d55;
+      --green-deep: #294d3c;
+      --blue: #416a8c;
+      --amber: #b7833e;
+      --red: #a65543;
+      --purple: #765b82;
+      --wood: #87512d;
+      --wood-deep: #53301d;
+      --line: rgba(55, 48, 38, .13);
+      --shadow: 0 22px 60px rgba(55, 46, 35, .16);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: #dfe2dc;
+      font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+
+    .app { min-height: 100vh; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+    .sidebar {
+      min-height: 100vh;
+      padding: 24px 16px;
+      color: #f8f1e3;
+      background: linear-gradient(180deg, #26342d, #17251f);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 24px; }
+    .seal {
+      width: 42px; height: 42px; display: grid; place-items: center;
+      border-radius: 50%; color: #2d2419; font-weight: 900;
+      background: linear-gradient(145deg, #f1c16f, #bd712c);
+      box-shadow: 0 10px 26px rgba(0,0,0,.24);
+    }
+    .brand strong { display: block; font-size: 18px; }
+    .brand span { display: block; margin-top: 3px; color: rgba(255,255,255,.55); font-size: 11px; }
+    .tenant {
+      margin-bottom: 18px; padding: 14px;
+      border: 1px solid rgba(255,255,255,.14); border-radius: 8px;
+      background: rgba(255,255,255,.06);
+    }
+    .tenant strong { display: block; }
+    .tenant span { display: block; margin-top: 5px; color: rgba(255,255,255,.58); font-size: 12px; }
+    .nav { display: grid; gap: 7px; }
+    .nav button {
+      width: 100%; padding: 11px 12px; border: 0; border-radius: 8px;
+      color: rgba(255,255,255,.7); background: transparent; text-align: left;
+    }
+    .nav button:hover, .nav button.active {
+      color: #fff; background: linear-gradient(90deg, rgba(202,151,80,.28), rgba(255,255,255,.08));
+    }
+
+    .main { min-width: 0; }
+    .topbar {
+      min-height: 74px; position: relative; z-index: 90;
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      padding: 12px 30px; border-bottom: 1px solid var(--line);
+      background: rgba(250,247,239,.92); backdrop-filter: blur(16px);
+    }
+    .page-title h1 { margin: 0; font-size: 23px; }
+    .page-title p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 9px; }
+    .btn, .icon-btn {
+      border: 1px solid var(--line); border-radius: 8px; color: var(--ink);
+      background: rgba(255,255,255,.72); transition: .18s ease;
+    }
+    .btn { padding: 10px 14px; }
+    .btn.primary { border-color: var(--green); color: #fff; background: var(--green); }
+    .btn.amber { border-color: #d3a65d; color: #2f2a21; background: #f2ca82; }
+    .btn.danger { color: var(--red); border-color: rgba(166,85,67,.28); }
+    .btn:disabled { cursor: not-allowed; opacity: .45; }
+    .btn:hover:not(:disabled), .icon-btn:hover { transform: translateY(-1px); box-shadow: 0 9px 20px rgba(44,37,29,.13); }
+    .icon-btn { width: 42px; height: 42px; position: relative; display: grid; place-items: center; font-size: 19px; }
+    .badge {
+      min-width: 18px; height: 18px; position: absolute; top: -6px; right: -6px;
+      display: grid; place-items: center; padding: 0 5px;
+      border: 2px solid #faf7ef; border-radius: 999px;
+      color: #fff; background: var(--red); font-size: 10px; font-weight: 800;
+    }
+
+    .content { padding: 26px 30px 40px; }
+    .scene { display: none; min-height: calc(100vh - 140px); }
+    .scene.active { display: block; }
+    .paper-panel {
+      border: 1px solid rgba(73,60,43,.12); border-radius: 10px;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.74), rgba(247,240,223,.88)),
+        repeating-linear-gradient(0deg, transparent 0 35px, rgba(76,64,45,.035) 35px 36px);
+      box-shadow: var(--shadow);
+    }
+    .section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+    .section-head h2 { margin: 0; font-size: 30px; }
+    .section-head p { margin: 7px 0 0; color: var(--muted); line-height: 1.6; }
+    .kicker {
+      display: inline-flex; padding: 6px 10px; border-radius: 999px;
+      color: var(--green); background: rgba(66,109,85,.1); font-size: 12px; font-weight: 800;
+    }
+
+    /* Shelf */
+    .shelf-room { padding: 28px; overflow: hidden; }
+    .shelf-status {
+      display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px;
+      margin: 22px 0;
+    }
+    .status-card { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.67); }
+    .status-card strong { display: block; font-size: 24px; color: var(--green); }
+    .status-card span { color: var(--muted); font-size: 12px; }
+    .wood-shelf {
+      position: relative; min-height: 260px; display: flex; align-items: flex-end; gap: 22px;
+      padding: 38px 28px 43px; margin-top: 16px;
+      border-radius: 8px; background: linear-gradient(180deg, #e9dfcf, #d2c2aa);
+      box-shadow: inset 0 18px 28px rgba(88,60,36,.1);
+    }
+    .wood-shelf::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28px;
+      border-radius: 0 0 6px 6px;
+      background: repeating-linear-gradient(90deg, #9b6337 0 40px, #7c4827 40px 57px);
+      box-shadow: 0 13px 20px rgba(68,41,24,.2);
+    }
+    .book {
+      width: 128px; height: 184px; position: relative; z-index: 1;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 16px 13px; border: 0; border-radius: 4px 9px 9px 4px;
+      color: #fff; background: var(--cover);
+      box-shadow: -7px 8px 18px rgba(48,35,24,.25), inset 8px 0 rgba(255,255,255,.1);
+      text-align: left; transform: rotate(var(--tilt, -1deg)); transition: .2s ease;
+    }
+    .book:hover { transform: translateY(-10px) rotate(0); }
+    .book .state { align-self: flex-start; padding: 4px 6px; border-radius: 5px; background: rgba(20,24,20,.52); font-size: 10px; }
+    .book strong { font-size: 18px; line-height: 1.25; }
+    .book small { color: rgba(255,255,255,.72); }
+    .add-book {
+      width: 118px; height: 176px; position: relative; z-index: 1;
+      display: grid; place-items: center; border: 2px dashed rgba(77,60,42,.28);
+      border-radius: 5px; color: var(--green); background: rgba(255,255,255,.52);
+      font-size: 42px;
+    }
+
+    /* Dashboard */
+    .dashboard { padding: 28px; }
+    .metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin: 22px 0; }
+    .metric { padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.7); }
+    .metric span { color: var(--muted); font-size: 12px; }
+    .metric strong { display: block; margin-top: 10px; color: var(--green-deep); font: 800 34px Georgia,serif; }
+    .chart { height: 320px; position: relative; overflow: hidden; padding: 24px; border-radius: 8px; background: rgba(255,255,255,.68); }
+    .chart svg { width: 100%; height: 100%; }
+
+    /* Wizard */
+    .wizard-shell { display: grid; grid-template-columns: 220px minmax(0,1fr); overflow: hidden; }
+    .wizard-rail { padding: 26px 20px; color: #f7efe0; background: linear-gradient(180deg,#32483c,#20352b); }
+    .wizard-rail h2 { margin: 0 0 8px; }
+    .wizard-rail p { margin: 0 0 22px; color: rgba(255,255,255,.64); font-size: 12px; line-height: 1.6; }
+    .steps { display: grid; gap: 12px; }
+    .step { display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,.55); }
+    .step i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.11); font-style: normal; }
+    .step.active { color: #fff; font-weight: 800; }
+    .step.active i { color: #2d2a21; background: #efc879; }
+    .step.done i { background: var(--green); color: #fff; }
+    .wizard-main { min-height: 690px; display: flex; flex-direction: column; padding: 30px; }
+    .wizard-main h2 { margin: 0; font-size: 28px; }
+    .wizard-main > p { margin: 8px 0 22px; color: var(--muted); line-height: 1.6; }
+    .wizard-body { flex: 1; }
+    .wizard-actions { display: flex; justify-content: space-between; gap: 10px; padding-top: 22px; }
+    .upload-zone {
+      min-height: 260px; display: grid; grid-template-columns: 1.3fr .7fr; gap: 18px;
+      padding: 20px; border: 2px dashed rgba(66,109,85,.28); border-radius: 10px;
+      background: rgba(255,255,255,.54);
+    }
+    .upload-drop { display: grid; place-items: center; text-align: center; }
+    .file-card { margin-top: 16px; padding: 12px 14px; border-radius: 8px; background: #fff; box-shadow: 0 8px 22px rgba(55,46,36,.1); text-align: left; }
+    .file-card strong, .file-card span { display: block; }
+    .file-card span { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .scan-card { padding: 18px; border-radius: 8px; background: #f0eadb; }
+    .scan-card strong { display: block; font-size: 18px; }
+    .scan-list { display: grid; gap: 9px; margin-top: 16px; }
+    .scan-list div { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 12px; }
+    .scan-list em { color: var(--green); font-style: normal; font-weight: 800; }
+    .progress { height: 8px; overflow: hidden; margin-top: 16px; border-radius: 999px; background: rgba(66,109,85,.12); }
+    .progress i { display: block; width: var(--progress,0%); height: 100%; background: var(--green); transition: width .35s ease; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+    .field { display: grid; gap: 6px; }
+    .field.wide { grid-column: 1/-1; }
+    .field label { font-size: 12px; font-weight: 800; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 10px 11px; border: 1px solid var(--line); border-radius: 7px;
+      color: var(--ink); background: rgba(255,255,255,.82);
+    }
+    .field textarea { min-height: 90px; resize: vertical; }
+    .confidence { color: var(--amber); font-size: 11px; }
+
+    .tree-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .directory-tree { display: grid; gap: 9px; }
+    .chapter-row {
+      display: grid; grid-template-columns: 38px 1fr 88px auto; align-items: center; gap: 9px;
+      padding: 11px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.7);
+    }
+    .chapter-row.level-2 { margin-left: 34px; }
+    .chapter-row b { color: var(--green); }
+    .chapter-row input { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+    .chapter-actions { display: flex; gap: 5px; }
+    .chapter-actions button { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+
+    .cap-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+    .cap-card {
+      position: relative; display: grid; grid-template-columns: 46px 1fr auto; gap: 12px;
+      padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.72);
+    }
+    .cap-card.recommended { border-color: rgba(66,109,85,.45); box-shadow: inset 4px 0 var(--green); }
+    .cap-mark { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; color: #fff; background: var(--cap); font-weight: 900; }
+    .cap-copy strong, .cap-copy span, .cap-copy em { display: block; }
+    .cap-copy span { margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .cap-copy em { margin-top: 8px; color: var(--green); font-size: 11px; font-style: normal; font-weight: 800; }
+    .recommend-tag { position: absolute; top: -8px; right: 42px; padding: 3px 7px; border-radius: 5px; color: #fff; background: var(--green); font-size: 10px; }
+    .cap-card input { width: 20px; height: 20px; accent-color: var(--green); }
+
+    .summary-grid { display: grid; grid-template-columns: 1.3fr .7fr; gap: 16px; }
+    .summary-sheet, .estimate-sheet { padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.68); }
+    .summary-sheet h3, .estimate-sheet h3 { margin: 0 0 14px; }
+    .summary-list { display: grid; gap: 10px; }
+    .summary-list div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
+    .summary-list span { color: var(--muted); font-size: 12px; }
+    .estimate-sheet strong { display: block; color: var(--green); font: 800 48px Georgia,serif; }
+    .estimate-sheet p { color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .order-progress { display: grid; gap: 10px; margin-top: 18px; }
+    .task-row { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.7); }
+    .task-row i { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #eee7d8; font-style: normal; }
+    .task-row.running i { color: #fff; background: var(--blue); }
+    .task-row.done i { color: #fff; background: var(--green); }
+    .task-row small { color: var(--muted); }
+
+    /* Production */
+    .production { padding: 28px; }
+    .production-grid { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 16px; margin-top: 20px; }
+    .order-card, .quota-card, .timeline-card { padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.68); }
+    .order-head { display: flex; justify-content: space-between; gap: 14px; }
+    .order-head h3 { margin: 0; }
+    .order-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .status-pill { align-self: flex-start; padding: 6px 9px; border-radius: 999px; color: var(--green); background: rgba(66,109,85,.12); font-size: 11px; font-weight: 800; }
+    .resource-list { display: grid; gap: 9px; margin-top: 16px; }
+    .resource-item {
+      display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 10px;
+      padding: 11px; border: 1px solid var(--line); border-radius: 8px; background: #fffdf7;
+    }
+    .resource-item .mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; color: #fff; background: var(--color); font-weight: 900; }
+    .resource-item strong, .resource-item span { display: block; }
+    .resource-item span { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .resource-actions { display: flex; gap: 6px; }
+    .resource-actions button { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 11px; }
+    .timeline { display: grid; gap: 12px; margin-top: 14px; }
+    .timeline div { position: relative; padding-left: 22px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .timeline div::before { content: ""; width: 10px; height: 10px; position: absolute; left: 0; top: 4px; border-radius: 50%; background: #c9c1b2; }
+    .timeline div.done::before { background: var(--green); }
+    .timeline strong { display: block; color: var(--ink); }
+    .quota-number { color: var(--green); font: 800 36px Georgia,serif; }
+
+    /* Mini program */
+    .mini { padding: 28px; }
+    .mini-workbench { display: grid; grid-template-columns: 220px 360px minmax(220px,1fr); gap: 16px; margin-top: 20px; }
+    .component-lib, .property-panel { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.65); }
+    .component-lib h3, .property-panel h3 { margin: 0 0 14px; }
+    .component { display: flex; align-items: center; gap: 9px; width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff; text-align: left; }
+    .phone { width: 330px; height: 670px; margin: 0 auto; padding: 14px; border: 9px solid #282d2a; border-radius: 38px; background: #111; box-shadow: 0 24px 50px rgba(0,0,0,.2); }
+    .phone-screen { height: 100%; overflow: auto; border-radius: 23px; background: #eef2ec; }
+    .phone-head { padding: 18px; color: #fff; background: var(--green); }
+    .phone-head strong, .phone-head span { display: block; }
+    .phone-head span { margin-top: 4px; color: rgba(255,255,255,.7); font-size: 11px; }
+    .mini-block { margin: 10px; padding: 13px; border: 1px solid rgba(50,50,40,.08); border-radius: 8px; background: #fff; }
+    .mini-block.pending { border-style: dashed; color: #7c7569; background: #f6f0e3; }
+    .mini-block strong, .mini-block span { display: block; }
+    .mini-block span { margin-top: 5px; color: var(--muted); font-size: 11px; }
+
+    /* Members and notifications */
+    .members, .notifications { padding: 28px; }
+    .role-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-top: 20px; }
+    .role-card { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.7); }
+    .role-card i { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 8px; color: #fff; background: var(--role); font-style: normal; font-weight: 900; }
+    .role-card strong { display: block; margin-top: 10px; }
+    .role-card p { color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .notice-list { display: grid; gap: 9px; margin-top: 20px; }
+    .notice-row {
+      display: grid; grid-template-columns: 38px 1fr auto; align-items: start; gap: 11px;
+      padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.7); text-align: left;
+    }
+    .notice-row.unread { background: rgba(66,109,85,.1); }
+    .notice-row i { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; color: #fff; background: var(--notice); font-style: normal; font-weight: 800; }
+    .notice-row strong, .notice-row span { display: block; }
+    .notice-row span { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .notice-row time { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .notice-shell { position: relative; }
+    .notice-dropdown {
+      width: 390px; position: absolute; top: 50px; right: 0; display: none; overflow: hidden;
+      border: 1px solid var(--line); border-radius: 9px; background: #fffaf0; box-shadow: var(--shadow);
+    }
+    .notice-dropdown.active { display: block; }
+    .notice-dropdown-head { display: flex; justify-content: space-between; padding: 14px; border-bottom: 1px solid var(--line); }
+    .notice-dropdown-list { max-height: 390px; overflow: auto; }
+    .notice-dropdown-list .notice-row { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+
+    /* Reader */
+    .overlay {
+      position: fixed; inset: 0; z-index: 200; display: none; place-items: center;
+      padding: 24px; background: rgba(23,29,25,.66); backdrop-filter: blur(6px);
+    }
+    .overlay.active { display: grid; }
+    .reader-shell {
+      width: min(1320px, 96vw); height: min(890px, 94vh); overflow: hidden;
+      border-radius: 10px; background: #3b2a20; box-shadow: 0 35px 100px rgba(0,0,0,.42);
+    }
+    .reader-head {
+      height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 0 18px; color: #fff5e7; background: #4a372b;
+    }
+    .reader-head-actions { display: flex; gap: 8px; }
+    .reader-head button { padding: 8px 10px; border: 0; border-radius: 7px; background: rgba(255,255,255,.14); color: #fff; }
+    .reader-main { height: calc(100% - 116px); display: grid; grid-template-columns: 220px minmax(0,1fr) 290px; background: #ede5d7; }
+    .qr-node-list, .reader-editor { overflow: auto; padding: 16px; background: #f7f0e4; }
+    .qr-node-list { border-right: 1px solid var(--line); }
+    .reader-editor { border-left: 1px solid var(--line); }
+    .qr-node-list h3, .reader-editor h3 { margin: 0 0 14px; }
+    .node-btn { width: 100%; padding: 10px; margin-bottom: 7px; border: 1px solid var(--line); border-radius: 7px; background: #fff; text-align: left; }
+    .node-btn.active { border-color: var(--green); background: rgba(66,109,85,.1); }
+    .node-btn strong, .node-btn span { display: block; }
+    .node-btn span { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .book-stage { display: grid; place-items: center; overflow: hidden; padding: 22px; background: #38271d; }
+    .open-book { width: min(760px,100%); aspect-ratio: 1.55; display: grid; grid-template-columns: 1fr 1fr; filter: drop-shadow(0 20px 30px rgba(0,0,0,.32)); }
+    .page { position: relative; overflow: hidden; padding: 34px; background: repeating-linear-gradient(0deg,#fffaf0 0 31px,#eee5d4 31px 32px); }
+    .page.left { border-radius: 12px 0 0 12px; box-shadow: inset -14px 0 18px rgba(79,58,38,.12); }
+    .page.right { border-radius: 0 12px 12px 0; box-shadow: inset 14px 0 18px rgba(79,58,38,.12); }
+    .page h3 { margin: 0 0 20px; font-size: 25px; }
+    .page p { line-height: 1.8; }
+    .page small { position: absolute; bottom: 16px; color: var(--muted); }
+    .qr-widget {
+      width: var(--size,132px); position: absolute; left: var(--x,58%); top: var(--y,52%);
+      transform: translate(-50%,-50%); padding: 9px; border: 2px solid #d8b273;
+      border-radius: var(--radius,6px); background: rgba(255,255,255,.95); touch-action: none;
+    }
+    .qr-widget.editable { cursor: move; box-shadow: 0 0 0 3px rgba(183,131,62,.2); }
+    .qr-code {
+      width: 72px; height: 72px; margin: 0 auto;
+      background:
+        linear-gradient(90deg,#1e2b24 12px,transparent 12px) 0 0/24px 24px,
+        linear-gradient(#1e2b24 12px,transparent 12px) 0 0/24px 24px,
+        #fff;
+      border: 6px solid #fff; outline: 1px solid #d4d0c7;
+    }
+    .qr-widget p { margin: 7px 0 0; font-size: 9px; line-height: 1.35; text-align: center; }
+    .magnify { width: 30px; height: 30px; position: absolute; top: -10px; right: -10px; display: grid; place-items: center; border: 0; border-radius: 50%; color: #fff; background: var(--green); }
+    .reader-editor .field { margin-bottom: 12px; }
+    .reader-foot { height: 58px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; color: #fff4e3; background: #4a372b; }
+
+    /* Modal and toast */
+    .modal {
+      width: min(620px, 92vw); max-height: 86vh; overflow: auto;
+      padding: 24px; border-radius: 10px; background: #fffaf0; box-shadow: var(--shadow);
+    }
+    .modal h3 { margin: 0; font-size: 24px; }
+    .modal > p { color: var(--muted); line-height: 1.6; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 20px; }
+    .impact-list { display: grid; gap: 8px; margin: 14px 0; }
+    .impact-list div { padding: 11px; border-radius: 7px; background: #f2ead9; font-size: 12px; }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; z-index: 300; display: none;
+      transform: translateX(-50%); padding: 12px 16px; border-radius: 8px;
+      color: #fff; background: rgba(35,49,41,.94); box-shadow: 0 16px 40px rgba(0,0,0,.26);
+    }
+    .toast.active { display: block; }
+
+    @media (max-width: 1050px) {
+      .app { grid-template-columns: 188px minmax(0,1fr); }
+      .content { padding: 18px; }
+      .topbar { padding: 12px 18px; }
+      .page-title p, .top-actions .secondary { display: none; }
+      .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .wizard-shell { grid-template-columns: 1fr; }
+      .wizard-rail { padding: 18px; }
+      .wizard-rail > p { display: none; }
+      .steps { grid-template-columns: repeat(5,minmax(0,1fr)); }
+      .step { display: grid; justify-items: center; gap: 4px; font-size: 10px; text-align: center; }
+      .wizard-main { min-height: 760px; padding: 22px; }
+      .production-grid { grid-template-columns: 1fr; }
+      .mini-workbench { grid-template-columns: 160px minmax(320px,1fr); }
+      .property-panel { grid-column: 1/-1; }
+      .role-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .reader-main { grid-template-columns: 160px minmax(0,1fr); }
+      .reader-editor { position: absolute; right: 20px; width: 270px; height: calc(94vh - 116px); z-index: 3; box-shadow: -12px 0 30px rgba(0,0,0,.15); }
+      .notice-dropdown { width: min(390px, calc(100vw - 30px)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="seal">书</div><div><strong>书影中台</strong><span>Publisher SaaS</span></div></div>
+      <div class="tenant"><strong>晨星出版社</strong><span>出版社管理员 · 租户视角</span></div>
+      <nav class="nav">
+        <button type="button" data-view="dashboard">数据看板</button>
+        <button type="button" class="active" data-view="shelf">图书管理</button>
+        <button type="button" data-view="production">生产中心</button>
+        <button type="button" data-view="mini">小程序配置</button>
+        <button type="button" data-view="members">成员权限</button>
+      </nav>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="page-title"><h1 id="pageTitle">图书管理 · 出版书架</h1><p id="pageDesc">从书架进入数字样书生产，先确认样书，再启动 AI 内容制作。</p></div>
+        <div class="top-actions">
+          <div class="notice-shell">
+            <button type="button" class="icon-btn" id="noticeBell" aria-label="查看站内信">🔔<span class="badge" id="noticeBadge">2</span></button>
+            <div class="notice-dropdown" id="noticeDropdown"><div class="notice-dropdown-head"><strong>站内信</strong><button type="button" class="btn" id="viewAllNotices">查看全部</button></div><div class="notice-dropdown-list" id="noticeDropdownList"></div></div>
+          </div>
+          <button type="button" class="btn secondary" data-view="production">查看生产工单</button>
+          <button type="button" class="btn primary" id="newBookBtn">新建图书</button>
+        </div>
+      </header>
+      <section class="content">
+        <section class="scene" id="dashboardScene"><div class="paper-panel dashboard" id="dashboardContent"></div></section>
+        <section class="scene active" id="shelfScene"><div class="paper-panel shelf-room" id="shelfContent"></div></section>
+        <section class="scene" id="wizardScene"><div class="paper-panel wizard-shell"><aside class="wizard-rail"><span class="kicker">唯一推荐流程</span><h2>数字样书生产向导</h2><p>先确认图书、目录和二维码，再启动高成本 AI 内容生产。</p><div class="steps" id="wizardSteps"></div></aside><div class="wizard-main"><div class="wizard-body" id="wizardBody"></div><div class="wizard-actions"><button type="button" class="btn" id="wizardBack">上一步</button><button type="button" class="btn primary" id="wizardNext">下一步</button></div></div></div></section>
+        <section class="scene" id="productionScene"><div class="paper-panel production" id="productionContent"></div></section>
+        <section class="scene" id="miniScene"><div class="paper-panel mini" id="miniContent"></div></section>
+        <section class="scene" id="membersScene"><div class="paper-panel members" id="membersContent"></div></section>
+        <section class="scene" id="notificationsScene"><div class="paper-panel notifications" id="notificationsContent"></div></section>
+      </section>
+    </main>
+  </div>
+
+  <div class="overlay" id="readerOverlay"><div class="reader-shell"><div class="reader-head"><div><strong id="readerTitle">电子样书 V1</strong> <span class="kicker" id="readerState">待确认</span></div><div class="reader-head-actions"><button type="button" id="readerChangeAfterProduction">修改方案</button><button type="button" id="readerClose">关闭</button></div></div><div class="reader-main"><aside class="qr-node-list"><h3>二维码节点</h3><div id="qrNodeList"></div><button type="button" class="btn" id="addQrNode">+ 新增节点</button></aside><div class="book-stage"><div class="open-book"><article class="page left" id="leftPage"></article><article class="page right" id="rightPage"></article></div></div><aside class="reader-editor"><h3>节点设置</h3><div id="readerEditor"></div></aside></div><div class="reader-foot"><span id="readerSummary">4个二维码节点</span><div><button type="button" class="btn" id="previewMiniFromReader">放大镜预览</button> <button type="button" class="btn primary" id="confirmSampleBtn">确认电子样书并开始生产</button></div></div></div></div>
+  <div class="overlay" id="modalOverlay"><div class="modal" id="modalContent"></div></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const wizardStepNames = ['上传与快速识别', '校对图书信息', '调整目录树', '选择 AI 能力', '提交生产工单'];
+    const existingBooks = [
+      { title: '山河里的科学', author: '许岚', state: '生产中', cover: 'linear-gradient(145deg,#446f48,#8f6a3b)' },
+      { title: '少年算法启蒙', author: '顾北', state: '已上架', cover: 'linear-gradient(145deg,#324f7f,#7e5aa7)' },
+      { title: '城市与诗', author: '周眠', state: '待完善', cover: 'linear-gradient(145deg,#9e5443,#d4a45f)' },
+      { title: '教师共读手册', author: '晨星教研组', state: '待最终验收', cover: 'linear-gradient(145deg,#554235,#9f7b4c)' },
+      { title: '博物馆奇遇', author: '叶芒', state: '已上架', cover: 'linear-gradient(145deg,#3f6b7b,#8e8a58)' }
+    ];
+
+    const appState = {
+      view: 'shelf',
+      wizardStep: 0,
+      scanDone: false,
+      directoryConfirmed: false,
+      orderSubmitted: false,
+      orderStatus: 'draft',
+      sampleVersion: 1,
+      sampleConfirmed: false,
+      miniConfirmed: false,
+      finalAccepted: false,
+      selectedQrId: 'cover',
+      lockedQuota: 0,
+      deductedQuota: 0,
+      orderId: 'PO-20260702-018',
+      book: {
+        title: '未来阅读课',
+        author: '林知远',
+        publisher: '晨星出版社',
+        isbn: '978-7-0000-2026-1',
+        version: '2026 教师版',
+        wordCount: '186000',
+        type: '教育 / 教师发展',
+        audience: '中学教师、阅读推广人',
+        pages: 128
+      },
+      directory: [
+        { id: 'c1', level: 1, title: '第一章 阅读的入口', page: 12 },
+        { id: 'c2', level: 1, title: '第二章 课堂里的共读', page: 28 },
+        { id: 'c3', level: 1, title: '第三章 AI 资源设计', page: 46 },
+        { id: 'c4', level: 1, title: '第四章 从扫码到沉浸', page: 72 }
+      ],
+      capabilities: {
+        insight: { id: 'insight', name: 'AI 整体解读', mark: '读', color: '#426d55', selected: true, recommended: true, quota: 1, estimate: '约 8 分钟', reason: '教育类图书适合先建立全书认知框架' },
+        quiz: { id: 'quiz', name: 'AI 测试题', mark: '测', color: '#a65543', selected: true, recommended: true, quota: 1, estimate: '约 6 分钟', reason: '目录层级清晰，适合生成章节理解题' },
+        audio: { id: 'audio', name: 'AI 音频', mark: '音', color: '#416a8c', selected: true, recommended: true, quota: 1, estimate: '约 2 小时', reason: '教师发展类内容适合章节导读音频' },
+        video: { id: 'video', name: 'AI 视频', mark: '视', color: '#b7833e', selected: true, recommended: true, quota: 1, estimate: '约 4 小时', reason: '重点章节可转化为短视频导学内容' }
+      },
+      qrNodes: [
+        { id: 'cover', label: '图书首页', page: 1, source: '原码替换', x: 68, y: 64, size: 132, style: 'classic', text: '扫码了解本书核心内容', resource: 'insight' },
+        { id: 'toc', label: '目录页', page: 6, source: 'AI 推荐', x: 70, y: 58, size: 122, style: 'soft', text: '扫码进入章节学习导航', resource: 'quiz' },
+        { id: 'chapter', label: '第一章正文', page: 12, source: '原码替换', x: 68, y: 65, size: 126, style: 'classic', text: '扫码收听本章导读音频', resource: 'audio' },
+        { id: 'back', label: '封底', page: 128, source: 'AI 推荐', x: 70, y: 55, size: 136, style: 'soft', text: '扫码完成全书测试', resource: 'quiz' }
+      ],
+      resources: [],
+      timeline: [],
+      notifications: [
+        { id: 'n1', type: '生产', title: '《教师共读手册》等待最终验收', text: '平台质量审核已完成，请查看真实内容和扫码效果。', time: '今天 09:30', unread: true, target: 'production' },
+        { id: 'n2', type: '系统', title: '本月 AI 视频额度提醒', text: '当前剩余 6 本书额度，提交工单时将先预占。', time: '昨天 17:20', unread: true, target: 'production' }
+      ]
+    };
+
+    let sampleTimer = null;
+    let productionTimers = [];
+    let toastTimer = null;
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, function(char) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char];
+      });
+    }
+
+    function selectedCapabilities() {
+      return Object.values(appState.capabilities).filter(function(item) { return item.selected; });
+    }
+
+    function quotaTotal() {
+      return selectedCapabilities().reduce(function(sum, item) { return sum + item.quota; }, 0);
+    }
+
+    function statusLabel() {
+      const labels = {
+        draft: '草稿',
+        pending_sample_generation: '待电子样书生成',
+        pending_sample_confirmation: '待电子样书确认',
+        production: '生产中',
+        qc: '平台质量审核中',
+        pending_final: appState.finalAccepted ? '内容已验收 · 待小程序确认' : '待出版社最终验收',
+        modification: '修改中',
+        completed: '已完成',
+        cancelled: '已取消'
+      };
+      return labels[appState.orderStatus] || '草稿';
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('active');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() { toast.classList.remove('active'); }, 2600);
+    }
+
+    function openModal(html) {
+      document.getElementById('modalContent').innerHTML = html;
+      document.getElementById('modalOverlay').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('active');
+    }
+
+    function addNotification(type, title, text, target) {
+      appState.notifications.unshift({
+        id: 'n-' + Date.now(),
+        type: type,
+        title: title,
+        text: text,
+        time: '刚刚',
+        unread: true,
+        target: target
+      });
+      renderNotifications();
+    }
+
+    function setView(view) {
+      appState.view = view;
+      const map = {
+        dashboard: ['数据看板 · 读者经营画报', '查看扫码传播、企微转化与广告收益。'],
+        shelf: ['图书管理 · 出版书架', '从书架进入数字样书生产，先确认样书，再启动 AI 内容制作。'],
+        wizard: ['新建图书 · 数字样书生产向导', '前10页快速识别，确认目录与样书后再开始内容生产。'],
+        production: ['生产中心 · 工单与验收', '统一查看生产工单、额度、平台质检和出版社最终验收。'],
+        mini: ['小程序配置 · 可视化设计台', '生产期间使用占位内容，审核通过后自动替换为真实资源。'],
+        members: ['成员权限 · 角色管理', '按角色和图书范围分配建书、生产、验收与配置权限。'],
+        notifications: ['站内信 · 通知中心', '查看样书、生产、质检、验收和系统事件。']
+      };
+      document.querySelectorAll('.scene').forEach(function(scene) { scene.classList.remove('active'); });
+      document.getElementById(view + 'Scene').classList.add('active');
+      document.querySelectorAll('.nav button').forEach(function(button) {
+        button.classList.toggle('active', button.dataset.view === view);
+      });
+      document.getElementById('pageTitle').textContent = map[view][0];
+      document.getElementById('pageDesc').textContent = map[view][1];
+      document.getElementById('newBookBtn').classList.toggle('hidden', view === 'wizard');
+      if (view === 'dashboard') renderDashboard();
+      if (view === 'shelf') renderShelf();
+      if (view === 'wizard') renderWizard();
+      if (view === 'production') renderProduction();
+      if (view === 'mini') renderMini();
+      if (view === 'members') renderMembers();
+      if (view === 'notifications') renderNotificationsPage();
+    }
+
+    function renderDashboard() {
+      document.getElementById('dashboardContent').innerHTML =
+        '<div class="section-head"><div><span class="kicker">晨星出版社 · 传播价值</span><h2>读者经营与投放价值报告</h2><p>当前展示全社已上架图书近7天数据。</p></div><button class="btn">筛选图书</button></div>' +
+        '<div class="metrics"><div class="metric"><span>企微成功添加人数</span><strong>824</strong></div><div class="metric"><span>扫码到添加转化率</span><strong>6.6%</strong></div><div class="metric"><span>累计扫码读者</span><strong>12,486</strong></div><div class="metric"><span>广告结算收入</span><strong>¥16,320</strong></div></div>' +
+        '<div class="chart"><svg viewBox="0 0 900 260" aria-label="近7天传播趋势"><defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#426d55" stop-opacity=".25"/><stop offset="1" stop-color="#426d55" stop-opacity="0"/></linearGradient></defs><path d="M30 220 L160 195 L290 162 L420 135 L550 95 L680 48 L850 62 L850 235 L30 235 Z" fill="url(#fill)"/><path d="M30 220 L160 195 L290 162 L420 135 L550 95 L680 48 L850 62" fill="none" stroke="#426d55" stroke-width="5" stroke-linecap="round"/><g fill="#fff" stroke="#426d55" stroke-width="3"><circle cx="30" cy="220" r="6"/><circle cx="160" cy="195" r="6"/><circle cx="290" cy="162" r="6"/><circle cx="420" cy="135" r="6"/><circle cx="550" cy="95" r="6"/><circle cx="680" cy="48" r="6"/><circle cx="850" cy="62" r="6"/></g></svg></div>';
+    }
+
+    function currentBookState() {
+      if (!appState.orderSubmitted) return '草稿';
+      return statusLabel();
+    }
+
+    function renderShelf() {
+      const targetBook =
+        '<button type="button" class="book" id="targetBookCard" style="--cover:linear-gradient(145deg,#2f6e74,#c28e48);--tilt:1deg"><span class="state">' + escapeHtml(currentBookState()) + '</span><strong>' + escapeHtml(appState.book.title) + '</strong><small>林知远 · 样书 V' + appState.sampleVersion + '</small></button>';
+      const existing = existingBooks.map(function(book, index) {
+        return '<button type="button" class="book" style="--cover:' + book.cover + ';--tilt:' + (index % 2 ? '1deg' : '-1deg') + '"><span class="state">' + book.state + '</span><strong>' + book.title + '</strong><small>' + book.author + '</small></button>';
+      });
+      document.getElementById('shelfContent').innerHTML =
+        '<div class="section-head"><div><span class="kicker">线上出版社书房</span><h2>晨星出版社书架</h2><p>封面即入口；样书、工单和验收状态会同步显示在书架。</p></div><button type="button" class="btn primary" id="shelfNewBook">+ 新建图书</button></div>' +
+        '<div class="shelf-status"><div class="status-card"><strong>6</strong><span>书架图书</span></div><div class="status-card"><strong>' + (appState.orderSubmitted && !['completed','cancelled'].includes(appState.orderStatus) ? '1' : '0') + '</strong><span>进行中生产工单</span></div><div class="status-card"><strong>' + appState.notifications.filter(function(n){return n.unread;}).length + '</strong><span>待处理通知</span></div></div>' +
+        '<div class="wood-shelf">' + targetBook + existing.slice(0,2).join('') + '<button type="button" class="add-book" id="shelfAddTile" aria-label="添加图书">+</button></div>' +
+        '<div class="wood-shelf">' + existing.slice(2).join('') + '</div>';
+      document.getElementById('shelfNewBook').onclick = startNewBook;
+      document.getElementById('shelfAddTile').onclick = startNewBook;
+      document.getElementById('targetBookCard').onclick = function() {
+        if (appState.orderStatus === 'pending_sample_confirmation' || appState.sampleConfirmed) openReader();
+        else if (appState.orderSubmitted) setView('production');
+        else startNewBook();
+      };
+    }
+
+    function startNewBook() {
+      appState.wizardStep = 0;
+      setView('wizard');
+    }
+
+    function renderWizardSteps() {
+      document.getElementById('wizardSteps').innerHTML = wizardStepNames.map(function(name, index) {
+        const cls = index === appState.wizardStep ? 'step active' : index < appState.wizardStep ? 'step done' : 'step';
+        return '<div class="' + cls + '"><i>' + (index < appState.wizardStep ? '✓' : index + 1) + '</i><span>' + name + '</span></div>';
+      }).join('');
+    }
+
+    function renderWizard() {
+      renderWizardSteps();
+      const body = document.getElementById('wizardBody');
+      const back = document.getElementById('wizardBack');
+      const next = document.getElementById('wizardNext');
+      next.disabled = false;
+      back.style.visibility = appState.wizardStep === 0 || appState.orderSubmitted ? 'hidden' : 'visible';
+      next.classList.remove('hidden');
+      if (appState.wizardStep === 0) renderUploadStep(body, next);
+      if (appState.wizardStep === 1) renderInfoStep(body, next);
+      if (appState.wizardStep === 2) renderDirectoryStep(body, next);
+      if (appState.wizardStep === 3) renderCapabilityStep(body, next);
+      if (appState.wizardStep === 4) renderSubmitStep(body, next);
+    }
+
+    function renderUploadStep(body, next) {
+      body.innerHTML =
+        '<h2>上传 PDF 与前10页快速识别</h2><p>上传后仅对前10页进行快速分析，预计10至20秒；此时只输出二维码初判，不判断整本书有码或无码。</p>' +
+        '<div class="upload-zone"><div class="upload-drop"><div><div style="font-size:48px;color:#426d55">PDF</div><strong>未来阅读课_印刷稿.pdf</strong><span style="display:block;margin-top:6px;color:#6f776f">186.4 MB · 128 页 · 上传完成</span><div class="file-card"><strong>文件检查通过</strong><span>页面完整 · 未加密 · 可进入快速识别</span></div></div></div>' +
+        '<aside class="scan-card"><strong>' + (appState.scanDone ? '快速识别已完成' : '等待开始快速识别') + '</strong><span style="color:#6f776f;font-size:12px">范围：PDF 前10页</span><div class="scan-list"><div><span>图书信息</span><em>' + (appState.scanDone ? '已识别' : '等待') + '</em></div><div><span>目录候选</span><em>' + (appState.scanDone ? '4章' : '等待') + '</em></div><div><span>二维码初判</span><em>' + (appState.scanDone ? '前页发现1个' : '等待') + '</em></div><div><span>全书二维码</span><em>样书阶段复扫</em></div></div><div class="progress"><i style="--progress:' + (appState.scanDone ? '100%' : '0%') + '"></i></div></aside></div>';
+      next.textContent = appState.scanDone ? '查看识别结果' : '开始前10页快速识别';
+    }
+
+    function renderInfoStep(body, next) {
+      const b = appState.book;
+      body.innerHTML =
+        '<h2>校对 AI 自动填写的图书信息</h2><p>系统已完成大部分录入；低置信度字段会提示，所有信息均可修改。</p>' +
+        '<div class="form-grid"><div class="field"><label>书名</label><input data-book="title" value="' + escapeHtml(b.title) + '"></div><div class="field"><label>作者</label><input data-book="author" value="' + escapeHtml(b.author) + '"></div><div class="field"><label>出版社</label><input data-book="publisher" value="' + escapeHtml(b.publisher) + '"></div><div class="field"><label>ISBN</label><input data-book="isbn" value="' + escapeHtml(b.isbn) + '"></div><div class="field"><label>版本标识 <span class="confidence">AI置信度 76%</span></label><input data-book="version" value="' + escapeHtml(b.version) + '"></div><div class="field"><label>字数</label><input data-book="wordCount" value="' + escapeHtml(b.wordCount) + '"></div><div class="field"><label>图书类型</label><select data-book="type"><option selected>教育 / 教师发展</option><option>少儿科普</option><option>社科人文</option></select></div><div class="field"><label>适用人群</label><input data-book="audience" value="' + escapeHtml(b.audience) + '"></div><div class="field wide"><label>前10页二维码初判</label><input value="前10页检测到1个二维码；样书阶段将复扫整本PDF" readonly></div></div>';
+      document.querySelectorAll('[data-book]').forEach(function(input) {
+        input.oninput = function() { appState.book[input.dataset.book] = input.value; };
+      });
+      next.textContent = '确认信息并调整目录';
+    }
+
+    function renderDirectoryRows() {
+      return appState.directory.map(function(chapter, index) {
+        return '<div class="chapter-row level-' + chapter.level + '" data-chapter="' + chapter.id + '"><b>' + (index + 1) + '</b><input data-chapter-title="' + chapter.id + '" value="' + escapeHtml(chapter.title) + '"><input type="number" min="1" max="' + appState.book.pages + '" data-chapter-page="' + chapter.id + '" value="' + chapter.page + '"><div class="chapter-actions"><button type="button" data-move-up="' + chapter.id + '" title="上移">↑</button><button type="button" data-level="' + chapter.id + '" title="切换层级">↳</button><button type="button" data-remove="' + chapter.id + '" title="删除">×</button></div></div>';
+      }).join('');
+    }
+
+    function bindDirectoryActions() {
+      document.querySelectorAll('[data-chapter-title]').forEach(function(input) {
+        input.oninput = function() {
+          const chapter = appState.directory.find(function(item){return item.id === input.dataset.chapterTitle;});
+          chapter.title = input.value;
+        };
+      });
+      document.querySelectorAll('[data-chapter-page]').forEach(function(input) {
+        input.oninput = function() {
+          const chapter = appState.directory.find(function(item){return item.id === input.dataset.chapterPage;});
+          chapter.page = Number(input.value);
+        };
+      });
+      document.querySelectorAll('[data-move-up]').forEach(function(button) {
+        button.onclick = function() {
+          const index = appState.directory.findIndex(function(item){return item.id === button.dataset.moveUp;});
+          if (index > 0) {
+            const item = appState.directory.splice(index,1)[0];
+            appState.directory.splice(index - 1,0,item);
+            renderWizard();
+          }
+        };
+      });
+      document.querySelectorAll('[data-level]').forEach(function(button) {
+        button.onclick = function() {
+          const chapter = appState.directory.find(function(item){return item.id === button.dataset.level;});
+          chapter.level = chapter.level === 1 ? 2 : 1;
+          renderWizard();
+        };
+      });
+      document.querySelectorAll('[data-remove]').forEach(function(button) {
+        button.onclick = function() {
+          if (appState.directory.length <= 1) return showToast('至少保留一个章节');
+          appState.directory = appState.directory.filter(function(item){return item.id !== button.dataset.remove;});
+          renderWizard();
+        };
+      });
+    }
+
+    function renderDirectoryStep(body, next) {
+      body.innerHTML =
+        '<h2>调整并确认目录树</h2><p>目录决定章节级内容生产和二维码映射。人工修改不会被 AI 静默覆盖。</p>' +
+        '<div class="tree-tools"><button type="button" class="btn" id="aiReorganize">AI 重新整理目录</button><button type="button" class="btn" id="supplementPages">指定补充页识别</button><button type="button" class="btn" id="addChapter">+ 新增章节</button><button type="button" class="btn" id="restoreDirectory">恢复识别结果</button></div>' +
+        '<div class="directory-tree">' + renderDirectoryRows() + '</div><p style="color:#6f776f;font-size:12px">当前目录覆盖 ' + appState.directory.length + ' 个节点；页码必须在1至128之间。</p>';
+      bindDirectoryActions();
+      document.getElementById('aiReorganize').onclick = function() { showToast('目录树 AI 已重新整理，人工修改内容保持不变'); };
+      document.getElementById('supplementPages').onclick = function() {
+        openModal('<h3>指定补充目录页</h3><p>固定前10页未覆盖完整目录时，可追加识别指定页面。</p><div class="field"><label>补充页码</label><input value="11-14"></div><div class="modal-actions"><button class="btn" id="modalCancel">取消</button><button class="btn primary" id="confirmSupplement">开始识别</button></div>');
+        document.getElementById('modalCancel').onclick = closeModal;
+        document.getElementById('confirmSupplement').onclick = function() { closeModal(); showToast('补充页识别完成，新增目录候选已合并'); };
+      };
+      document.getElementById('addChapter').onclick = function() {
+        appState.directory.push({ id: 'c' + Date.now(), level: 1, title: '新增章节', page: Math.min(128, appState.directory[appState.directory.length - 1].page + 10) });
+        renderWizard();
+      };
+      document.getElementById('restoreDirectory').onclick = function() { showToast('已恢复前10页原始识别结果'); };
+      next.textContent = '确认目录树并选择 AI 能力';
+    }
+
+    function renderCapabilityStep(body, next) {
+      body.innerHTML =
+        '<h2>选择本书需要的 AI 能力</h2><p>系统根据教育类图书、教师人群和目录结构给出推荐；推荐项默认勾选，提交前请核对预占额度。</p>' +
+        '<div class="cap-grid">' + Object.values(appState.capabilities).map(function(cap) {
+          return '<label class="cap-card ' + (cap.recommended ? 'recommended' : '') + '"><span class="cap-mark" style="--cap:' + cap.color + '">' + cap.mark + '</span><span class="cap-copy"><strong>' + cap.name + '</strong><span>' + cap.reason + '</span><em>预计 ' + cap.estimate + ' · 预占 ' + cap.quota + ' 本额度</em></span>' + (cap.recommended ? '<span class="recommend-tag">推荐</span>' : '') + '<input type="checkbox" data-capability="' + cap.id + '" ' + (cap.selected ? 'checked' : '') + '></label>';
+        }).join('') + '</div><div class="summary-sheet" style="margin-top:16px"><div class="summary-list"><div><span>已选能力</span><strong id="capSelectedCount">' + selectedCapabilities().length + ' 项</strong></div><div><span>预计预占额度</span><strong id="capQuotaCount">' + quotaTotal() + ' 本</strong></div><div><span>扣减规则</span><strong>生成且挂载成功后逐项扣减</strong></div></div></div>';
+      document.querySelectorAll('[data-capability]').forEach(function(input) {
+        input.onchange = function() {
+          appState.capabilities[input.dataset.capability].selected = input.checked;
+          document.getElementById('capSelectedCount').textContent = selectedCapabilities().length + ' 项';
+          document.getElementById('capQuotaCount').textContent = quotaTotal() + ' 本';
+        };
+      });
+      next.textContent = '查看工单汇总';
+    }
+
+    function renderSubmitStep(body, next) {
+      if (!appState.orderSubmitted) {
+        body.innerHTML =
+          '<h2>确认生产范围并提交工单</h2><p>工单提交后只生成电子样书并预占额度；AI 内容将在样书确认后才开始生产。</p>' +
+          '<div class="summary-grid"><section class="summary-sheet"><h3>生产工单汇总</h3><div class="summary-list"><div><span>图书</span><strong>' + escapeHtml(appState.book.title) + ' · ' + appState.book.pages + '页</strong></div><div><span>目录树</span><strong>' + appState.directory.length + '个节点 · 已确认</strong></div><div><span>二维码</span><strong>前10页初判1个 · 样书阶段全书复扫</strong></div><div><span>AI能力</span><strong>' + selectedCapabilities().map(function(c){return c.name;}).join('、') + '</strong></div><div><span>预占额度</span><strong style="color:#a65543">' + quotaTotal() + '本 · 当前不扣减</strong></div></div></section><aside class="estimate-sheet"><h3>预计时间</h3><strong>10-20</strong><span>秒返回前页识别</span><p>电子样书约6至10分钟；内容生产预计2至6小时。原型将用数秒模拟。</p></aside></div>';
+        next.textContent = '提交生产工单';
+      } else {
+        const ready = appState.orderStatus === 'pending_sample_confirmation';
+        body.innerHTML =
+          '<h2>' + (ready ? '电子样书已生成，等待验收' : '正在生成电子样书') + '</h2><p>生产工单已创建并预占额度，TTS、视频、测试题和整体解读尚未启动。</p>' +
+          '<div class="summary-sheet"><div class="summary-list"><div><span>工单号</span><strong>' + appState.orderId + '</strong></div><div><span>当前状态</span><strong>' + statusLabel() + '</strong></div><div><span>锁定额度</span><strong>' + appState.lockedQuota + '本 · 尚未扣减</strong></div></div></div>' +
+          '<div class="order-progress"><div class="task-row done"><i>✓</i><div><strong>生产工单已创建</strong><small>目录、能力和额度范围已锁定</small></div><span>完成</span></div><div class="task-row ' + (ready ? 'done' : 'running') + '"><i>' + (ready ? '✓' : '…') + '</i><div><strong>全书二维码复扫</strong><small>前10页初判不代表全书结论</small></div><span>' + (ready ? '发现2个原码' : '扫描中') + '</span></div><div class="task-row ' + (ready ? 'done' : 'running') + '"><i>' + (ready ? '✓' : '…') + '</i><div><strong>电子样书渲染</strong><small>真实PDF页面、二维码和待生产占位</small></div><span>' + (ready ? 'V1已生成' : '生成中') + '</span></div><div class="task-row"><i>4</i><div><strong>AI 内容生产</strong><small>必须等待出版社确认电子样书</small></div><span>未启动</span></div></div>' +
+          '<div style="display:flex;gap:9px;margin-top:18px"><button type="button" class="btn" id="leaveToShelf">回书架继续工作</button>' + (ready ? '<button type="button" class="btn primary" id="openSampleFromWizard">立即验收电子样书</button>' : '<button type="button" class="btn" id="viewProductionOrder">查看生产工单</button>') + '</div>';
+        document.getElementById('leaveToShelf').onclick = function(){setView('shelf');};
+        if (ready) document.getElementById('openSampleFromWizard').onclick = openReader;
+        else document.getElementById('viewProductionOrder').onclick = function(){setView('production');};
+        next.classList.add('hidden');
+      }
+    }
+
+    function nextWizardStep() {
+      if (appState.wizardStep === 0 && !appState.scanDone) {
+        const next = document.getElementById('wizardNext');
+        next.disabled = true;
+        next.textContent = '快速识别中…';
+        document.querySelector('.progress i').style.setProperty('--progress','72%');
+        setTimeout(function() {
+          appState.scanDone = true;
+          appState.wizardStep = 1;
+          renderWizard();
+          showToast('前10页快速识别完成：仅为二维码初判');
+        }, 1300);
+        return;
+      }
+      if (appState.wizardStep < 4) {
+        if (appState.wizardStep === 2) appState.directoryConfirmed = true;
+        appState.wizardStep += 1;
+        renderWizard();
+        return;
+      }
+      submitOrder();
+    }
+
+    function submitOrder() {
+      if (!appState.directoryConfirmed) return showToast('请先确认目录树');
+      appState.orderSubmitted = true;
+      appState.orderStatus = 'pending_sample_generation';
+      appState.lockedQuota = quotaTotal();
+      appState.timeline = [{ title: '生产工单已提交', text: '预占' + appState.lockedQuota + '本额度，AI内容未启动', done: true }];
+      renderWizard();
+      renderShelf();
+      renderProduction();
+      clearTimeout(sampleTimer);
+      sampleTimer = setTimeout(function() {
+        appState.orderStatus = 'pending_sample_confirmation';
+        appState.timeline.unshift({ title: '电子样书 V' + appState.sampleVersion + ' 已生成', text: '全书复扫发现2个原二维码，新增2个推荐节点', done: true });
+        addNotification('样书', '《' + appState.book.title + '》电子样书待确认', '请确认目录、页面和4个二维码节点；确认后才会启动AI内容生产。', 'sample');
+        renderWizard();
+        renderShelf();
+        renderProduction();
+        showToast('电子样书已生成，可开始验收');
+      }, 2600);
+    }
+
+    function pageContentForNode(node) {
+      const resource = appState.resources.find(function(item){return item.id === node.resource;});
+      const contentReady = resource && ['mounted','pending_acceptance','approved'].includes(resource.status);
+      const left =
+        '<h3>' + escapeHtml(node.label) + '</h3><p>真正有效的数字出版，不是把纸书简单搬到屏幕，而是在读者需要解释、声音和延展内容时提供恰当入口。</p><p>当前为电子样书 V' + appState.sampleVersion + '，' + (contentReady ? '已挂载通过平台质检的 AI 内容。' : 'AI 内容尚未生产。') + '</p><small>P.' + Math.max(1,node.page - 1) + '</small>';
+      const cap = appState.capabilities[node.resource] || appState.capabilities.insight;
+      const radius = node.style === 'soft' ? '18px' : '6px';
+      const right =
+        '<h3>' + escapeHtml(node.label) + ' · 二维码预览</h3><p>来源：' + node.source + '。放大镜预览' + (contentReady ? '已挂载的真实扫码资源。' : '仅展示“待生产”内容结构。') + '</p><div class="qr-widget editable" id="activeQrWidget" style="--x:' + node.x + '%;--y:' + node.y + '%;--size:' + node.size + 'px;--radius:' + radius + '"><button type="button" class="magnify" id="qrMagnify">⌕</button><div class="qr-code"></div><p>' + escapeHtml(node.text) + '<br>' + cap.name + ' · ' + (contentReady ? '真实资源' : '待生产') + '</p></div><small>P.' + node.page + '</small>';
+      return { left: left, right: right };
+    }
+
+    function renderReader() {
+      const selected = appState.qrNodes.find(function(node){return node.id === appState.selectedQrId;}) || appState.qrNodes[0];
+      document.getElementById('readerTitle').textContent = appState.book.title + ' · 电子样书 V' + appState.sampleVersion;
+      document.getElementById('readerState').textContent = appState.sampleConfirmed ? statusLabel() : '待电子样书确认';
+      document.getElementById('qrNodeList').innerHTML = appState.qrNodes.map(function(node) {
+        return '<button type="button" class="node-btn ' + (node.id === selected.id ? 'active' : '') + '" data-qr-node="' + node.id + '"><strong>' + escapeHtml(node.label) + '</strong><span>P.' + node.page + ' · ' + node.source + ' · ' + appState.capabilities[node.resource].name + '</span></button>';
+      }).join('');
+      const content = pageContentForNode(selected);
+      document.getElementById('leftPage').innerHTML = content.left;
+      document.getElementById('rightPage').innerHTML = content.right;
+      document.getElementById('readerEditor').innerHTML =
+        '<h3>节点设置</h3><div class="field"><label>页面位置</label><input value="' + escapeHtml(selected.label) + ' · P.' + selected.page + '" readonly></div><div class="field"><label>二维码尺寸</label><input type="range" min="96" max="170" value="' + selected.size + '" id="qrSize"></div><div class="field"><label>样式</label><select id="qrStyle"><option value="classic" ' + (selected.style === 'classic' ? 'selected' : '') + '>经典方形</option><option value="soft" ' + (selected.style === 'soft' ? 'selected' : '') + '>柔和圆角</option></select></div><div class="field"><label>周边文案</label><textarea id="qrText">' + escapeHtml(selected.text) + '</textarea></div><div class="field"><label>资源映射</label><select id="qrResource">' + selectedCapabilities().map(function(cap){return '<option value="' + cap.id + '" ' + (cap.id === selected.resource ? 'selected' : '') + '>' + cap.name + '</option>';}).join('') + '</select></div><div class="field"><label>节点来源</label><input value="' + selected.source + '" readonly></div><button type="button" class="btn danger" id="deleteQrNode">删除非必需节点</button>';
+      document.getElementById('readerSummary').textContent = appState.qrNodes.length + '个二维码节点 · 样书V' + appState.sampleVersion + ' · ' + (appState.resources.length ? '资源状态已同步' : 'AI内容未生产');
+      document.getElementById('confirmSampleBtn').disabled = appState.sampleConfirmed && appState.orderStatus !== 'pending_sample_confirmation';
+      document.getElementById('confirmSampleBtn').textContent = appState.sampleConfirmed ? '电子样书已确认' : '确认电子样书并开始生产';
+      document.getElementById('readerChangeAfterProduction').classList.toggle('hidden', !appState.sampleConfirmed);
+
+      document.querySelectorAll('[data-qr-node]').forEach(function(button) {
+        button.onclick = function() { appState.selectedQrId = button.dataset.qrNode; renderReader(); };
+      });
+      document.getElementById('qrSize').oninput = function(event) { selected.size = Number(event.target.value); renderReader(); };
+      document.getElementById('qrStyle').onchange = function(event) { selected.style = event.target.value; renderReader(); };
+      document.getElementById('qrText').onchange = function(event) { selected.text = event.target.value; renderReader(); };
+      document.getElementById('qrResource').onchange = function(event) { selected.resource = event.target.value; renderReader(); };
+      document.getElementById('deleteQrNode').onclick = function() {
+        if (selected.source === '原码替换') return showToast('原码替换节点属于必需节点，不能删除');
+        appState.qrNodes = appState.qrNodes.filter(function(node){return node.id !== selected.id;});
+        appState.selectedQrId = appState.qrNodes[0].id;
+        renderReader();
+      };
+      document.getElementById('qrMagnify').onclick = previewMiniModal;
+      bindQrDrag(selected);
+    }
+
+    function bindQrDrag(node) {
+      const widget = document.getElementById('activeQrWidget');
+      const page = document.getElementById('rightPage');
+      if (!widget || !page) return;
+      widget.onpointerdown = function(event) {
+        if (event.target.closest('button')) return;
+        widget.setPointerCapture(event.pointerId);
+        widget.onpointermove = function(moveEvent) {
+          const rect = page.getBoundingClientRect();
+          node.x = Math.max(18, Math.min(82, (moveEvent.clientX - rect.left) / rect.width * 100));
+          node.y = Math.max(22, Math.min(80, (moveEvent.clientY - rect.top) / rect.height * 100));
+          widget.style.setProperty('--x', node.x + '%');
+          widget.style.setProperty('--y', node.y + '%');
+        };
+        widget.onpointerup = function() { widget.onpointermove = null; showToast('二维码位置已更新'); };
+      };
+    }
+
+    function openReader() {
+      if (appState.orderStatus !== 'pending_sample_confirmation' && !appState.sampleConfirmed) return showToast('电子样书仍在生成');
+      renderReader();
+      document.getElementById('readerOverlay').classList.add('active');
+    }
+
+    function previewMiniModal() {
+      const realReady = appState.resources.length && appState.resources.every(function(resource){return ['mounted','pending_acceptance','approved'].includes(resource.status);});
+      const blocks = selectedCapabilities().map(function(cap) {
+        return '<div class="mini-block ' + (realReady ? '' : 'pending') + '"><strong>' + cap.name + '</strong><span>' + (realReady ? '真实资源已挂载 · 可交互预览' : '待生产 · 确认电子样书后进入生产') + '</span></div>';
+      }).join('');
+      openModal('<h3>扫码页' + (realReady ? '真实内容' : '结构') + '预览</h3><p>' + (realReady ? '当前展示已通过平台质检并挂载的扫码资源。' : '当前仅验证资源映射和页面结构，AI内容尚未运行。') + '</p><div style="max-height:420px;overflow:auto;background:#eef2ec;padding:8px;border-radius:8px">' + blocks + '</div><div class="modal-actions"><button class="btn primary" id="modalClose">完成预览</button></div>');
+      document.getElementById('modalClose').onclick = closeModal;
+    }
+
+    function confirmSampleDialog() {
+      if (appState.sampleConfirmed) return;
+      openModal('<h3>确认电子样书并开始生产？</h3><p>确认后将正式启动所选AI能力。生产期间额度继续锁定，单项资源生成且挂载成功后才扣减。</p><div class="impact-list"><div>样书版本：V' + appState.sampleVersion + '</div><div>二维码节点：' + appState.qrNodes.length + '个</div><div>AI能力：' + selectedCapabilities().map(function(c){return c.name;}).join('、') + '</div><div>锁定额度：' + appState.lockedQuota + '本</div><div>预计生产与质检：2至6小时</div></div><div class="modal-actions"><button class="btn" id="modalCancel">继续调整</button><button class="btn primary" id="modalConfirmProduction">确认并进入生产</button></div>');
+      document.getElementById('modalCancel').onclick = closeModal;
+      document.getElementById('modalConfirmProduction').onclick = function() { closeModal(); startProduction(); };
+    }
+
+    function createResources() {
+      appState.resources = selectedCapabilities().map(function(cap) {
+        return { id: cap.id, name: cap.name, mark: cap.mark, color: cap.color, status: 'generating', quota: cap.quota, deducted: false, review: 'pending' };
+      });
+    }
+
+    function clearProductionTimers() {
+      productionTimers.forEach(function(timer){clearTimeout(timer);});
+      productionTimers = [];
+    }
+
+    function startProduction() {
+      appState.sampleConfirmed = true;
+      appState.orderStatus = 'production';
+      createResources();
+      appState.timeline.unshift({ title: '出版社确认电子样书 V' + appState.sampleVersion, text: 'AI内容生产正式启动，额度继续锁定', done: true });
+      document.getElementById('readerOverlay').classList.remove('active');
+      setView('production');
+      showToast('电子样书已确认，图书已进入生产环节');
+      clearProductionTimers();
+
+      productionTimers.push(setTimeout(function() {
+        appState.resources.forEach(function(resource) {
+          if (resource.id === 'video') {
+            resource.status = 'retrying';
+          } else {
+            resource.status = 'mounted';
+            resource.deducted = true;
+          }
+        });
+        appState.deductedQuota = appState.resources.filter(function(r){return r.deducted;}).reduce(function(sum,r){return sum+r.quota;},0);
+        appState.timeline.unshift({ title: '首批资源生成并挂载完成', text: '成功资源已结算；AI视频首次挂载失败，不扣减并自动重试', done: true });
+        renderProduction();
+      }, 1500));
+
+      productionTimers.push(setTimeout(function() {
+        const video = appState.resources.find(function(r){return r.id === 'video';});
+        if (video) { video.status = 'mounted'; video.deducted = true; }
+        appState.deductedQuota = appState.resources.filter(function(r){return r.deducted;}).reduce(function(sum,r){return sum+r.quota;},0);
+        appState.orderStatus = 'qc';
+        appState.timeline.unshift({ title: '全部资源完成挂载', text: '视频重试成功，进入平台质量审核', done: true });
+        renderProduction();
+        renderShelf();
+      }, 2600));
+
+      productionTimers.push(setTimeout(function() {
+        appState.resources.forEach(function(resource){resource.status='pending_acceptance';resource.review='platform_passed';});
+        appState.orderStatus = 'pending_final';
+        appState.timeline.unshift({ title: '平台质量审核通过', text: '等待出版社逐项预览或批量通过', done: true });
+        addNotification('验收', '《' + appState.book.title + '》等待最终验收', '平台质量审核已完成，请查看真实AI内容和扫码效果。', 'production');
+        renderProduction();
+        renderShelf();
+      }, 4100));
+    }
+
+    function statusForResource(resource) {
+      const map = {
+        generating: '生成中',
+        retrying: '挂载失败 · 自动重试',
+        mounted: '已挂载 · 待平台质检',
+        pending_acceptance: '平台通过 · 待出版社验收',
+        approved: '出版社已通过',
+        rejected: '已驳回 · 修改中'
+      };
+      return map[resource.status] || resource.status;
+    }
+
+    function renderProduction() {
+      const target = document.getElementById('productionContent');
+      if (!appState.orderSubmitted) {
+        target.innerHTML = '<div class="section-head"><div><span class="kicker">生产中心</span><h2>还没有生产工单</h2><p>从书架新建图书，确认目录和AI能力后创建工单。</p></div><button type="button" class="btn primary" id="productionNewBook">新建图书</button></div>';
+        document.getElementById('productionNewBook').onclick = startNewBook;
+        return;
+      }
+      const resourceHtml = appState.resources.length ? appState.resources.map(function(resource) {
+        const actions = appState.orderStatus === 'pending_final' && resource.status !== 'approved' ?
+          '<div class="resource-actions"><button type="button" data-preview-resource="' + resource.id + '">预览</button><button type="button" data-reject-resource="' + resource.id + '">驳回</button></div>' :
+          '<span class="status-pill">' + statusForResource(resource) + '</span>';
+        return '<div class="resource-item"><span class="mark" style="--color:' + resource.color + '">' + resource.mark + '</span><div><strong>' + resource.name + '</strong><span>' + statusForResource(resource) + ' · ' + (resource.deducted ? '已扣减1本额度' : '额度锁定/未扣减') + '</span></div>' + actions + '</div>';
+      }).join('') : '<div class="resource-item"><span class="mark" style="--color:#8a8175">候</span><div><strong>AI内容尚未启动</strong><span>必须先确认电子样书</span></div><span class="status-pill">等待</span></div>';
+      const timelineHtml = appState.timeline.map(function(item){return '<div class="' + (item.done?'done':'') + '"><strong>' + item.title + '</strong>' + item.text + '</div>';}).join('');
+      let actionHtml = '';
+      if (appState.orderStatus === 'pending_sample_confirmation') actionHtml = '<button type="button" class="btn primary" id="productionOpenSample">验收电子样书</button>';
+      if (appState.orderStatus === 'pending_final' && !appState.finalAccepted) actionHtml = '<button type="button" class="btn primary" id="batchApprove">批量通过剩余资源</button>';
+      if (appState.finalAccepted && !appState.miniConfirmed) actionHtml = '<button type="button" class="btn primary" id="goMiniConfirm">确认小程序样式</button>';
+      if (appState.orderStatus === 'completed') actionHtml = '<button type="button" class="btn primary" id="publishReady">正式上架</button> <button type="button" class="btn" id="printReady">生成印刷交付PDF</button>';
+
+      target.innerHTML =
+        '<div class="section-head"><div><span class="kicker">生产工单 ' + appState.orderId + '</span><h2>' + escapeHtml(appState.book.title) + '</h2><p>样书版本V' + appState.sampleVersion + ' · ' + appState.qrNodes.length + '个二维码节点 · ' + selectedCapabilities().length + '项AI能力</p></div><div><span class="status-pill">' + statusLabel() + '</span> ' + actionHtml + '</div></div>' +
+        '<div class="production-grid"><section class="order-card"><div class="order-head"><div><h3>AI资源与最终验收</h3><p>平台质量审核通过后，由出版社完成最终内容确认。</p></div></div><div class="resource-list">' + resourceHtml + '</div></section><aside><div class="quota-card"><h3 style="margin-top:0">额度状态</h3><div class="quota-number">' + appState.deductedQuota + ' / ' + appState.lockedQuota + '</div><p style="color:#6f776f;font-size:12px">已扣减 / 已锁定。本项生成且挂载成功后才结算。</p></div><div class="timeline-card" style="margin-top:12px"><h3 style="margin-top:0">工单时间线</h3><div class="timeline">' + timelineHtml + '</div></div></aside></div>';
+      if (document.getElementById('productionOpenSample')) document.getElementById('productionOpenSample').onclick = openReader;
+      if (document.getElementById('batchApprove')) document.getElementById('batchApprove').onclick = batchApproveResources;
+      if (document.getElementById('goMiniConfirm')) document.getElementById('goMiniConfirm').onclick = function(){setView('mini');};
+      if (document.getElementById('publishReady')) document.getElementById('publishReady').onclick = function(){showToast('《' + appState.book.title + '》已正式上架');};
+      if (document.getElementById('printReady')) document.getElementById('printReady').onclick = function(){showToast('印刷交付PDF已生成，文件哈希已记录');};
+      document.querySelectorAll('[data-preview-resource]').forEach(function(button) {
+        button.onclick = function(){previewResource(button.dataset.previewResource);};
+      });
+      document.querySelectorAll('[data-reject-resource]').forEach(function(button) {
+        button.onclick = function(){rejectResourceDialog(button.dataset.rejectResource);};
+      });
+    }
+
+    function previewResource(id) {
+      const resource = appState.resources.find(function(item){return item.id===id;});
+      openModal('<h3>' + resource.name + ' · 出版社最终验收</h3><p>平台质量审核已通过。当前展示真实资源预览和挂载位置。</p><div class="impact-list"><div>资源状态：平台质检通过</div><div>挂载位置：' + (id === 'audio' ? '第一章 · P.12' : id === 'video' ? '第二章 · P.28' : '全书级入口') + '</div><div>额度状态：已成功结算1本</div></div><div style="height:90px;display:grid;place-items:center;border-radius:8px;background:#edf1ed;color:#426d55"><strong>' + (id === 'audio' ? '▶ 12:36 音频预览' : id === 'video' ? '▶ 04:18 视频预览' : '真实内容预览') + '</strong></div><div class="modal-actions"><button class="btn" id="modalClose">关闭</button><button class="btn primary" id="approveSingle">通过此资源</button></div>');
+      document.getElementById('modalClose').onclick = closeModal;
+      document.getElementById('approveSingle').onclick = function(){resource.status='approved';closeModal();renderProduction();showToast(resource.name+'已通过出版社验收');};
+    }
+
+    function rejectResourceDialog(id) {
+      const resource = appState.resources.find(function(item){return item.id===id;});
+      openModal('<h3>驳回 ' + resource.name + '</h3><p>驳回后创建“修改任务”，不与首次生产工单混淆。</p><div class="field"><label>修改意见</label><textarea id="rejectReason">请调整内容节奏，并修正第二段表述。</textarea></div><div class="modal-actions"><button class="btn" id="modalCancel">取消</button><button class="btn danger" id="confirmReject">提交修改任务</button></div>');
+      document.getElementById('modalCancel').onclick = closeModal;
+      document.getElementById('confirmReject').onclick = function() {
+        resource.status='rejected';
+        appState.orderStatus='modification';
+        appState.timeline.unshift({title:'修改任务已创建',text:resource.name+'进入平台修改，原生产工单保留',done:true});
+        closeModal();renderProduction();showToast('修改任务已提交');
+        productionTimers.push(setTimeout(function(){
+          resource.status='pending_acceptance';
+          appState.orderStatus='pending_final';
+          appState.timeline.unshift({title:'修改版本平台质检通过',text:resource.name+'等待出版社重新验收',done:true});
+          addNotification('修改','《'+appState.book.title+'》修改资源待重新验收',resource.name+'新版本已通过平台质量审核。','production');
+          renderProduction();
+        },2200));
+      };
+    }
+
+    function batchApproveResources() {
+      appState.resources.forEach(function(resource){if(resource.status!=='rejected')resource.status='approved';});
+      appState.finalAccepted = true;
+      appState.timeline.unshift({title:'出版社最终内容验收通过',text:'全部剩余资源已批量通过',done:true});
+      if (appState.miniConfirmed) appState.orderStatus='completed';
+      renderProduction();
+      renderShelf();
+      showToast(appState.miniConfirmed ? '工单已完成，可上架或生成印刷PDF' : '内容已验收，请确认小程序样式');
+    }
+
+    function renderMini() {
+      const realReady = appState.orderStatus === 'pending_final' || appState.orderStatus === 'completed' || appState.finalAccepted;
+      const blocks = selectedCapabilities().map(function(cap) {
+        return '<div class="mini-block ' + (realReady ? '' : 'pending') + '"><strong>' + cap.name + '</strong><span>' + (realReady ? '平台质检通过 · 真实资源已替换' : '待生产占位 · 样书确认后自动生产') + '</span></div>';
+      }).join('');
+      document.getElementById('miniContent').innerHTML =
+        '<div class="section-head"><div><span class="kicker">当前图书 · ' + escapeHtml(appState.book.title) + '</span><h2>小程序页面设计</h2><p>' + (appState.sampleConfirmed ? '可配置视觉样式；真实资源在平台质检通过后自动替换占位。' : '请先确认电子样书，再开始配置当前图书的小程序样式。') + '</p></div><button type="button" class="btn primary" id="saveMini" ' + (!appState.sampleConfirmed ? 'disabled' : '') + '>' + (appState.miniConfirmed ? '样式已确认' : '保存并确认样式') + '</button></div>' +
+        '<div class="mini-workbench"><aside class="component-lib"><h3>组件库</h3><button class="component">轮播图</button><button class="component">图文卡片</button><button class="component">音频播放条</button><button class="component">视频内容</button><button class="component">测试题入口</button><button class="component">企微按钮</button></aside><section><div class="phone"><div class="phone-screen"><div class="phone-head"><strong>' + escapeHtml(appState.book.title) + '</strong><span>晨星出版社 · 扫码资源页</span></div><div class="mini-block"><strong>本书数字资源</strong><span>页面布局可在生产期间提前配置</span></div>' + blocks + '</div></div></section><aside class="property-panel"><h3>页面属性</h3><div class="field"><label>主题色</label><input type="color" value="#426d55"></div><div class="field"><label>页面标题</label><input value="本书数字资源"></div><div class="field"><label>组件间距</label><input type="range" min="8" max="24" value="12"></div><p style="color:#6f776f;font-size:12px">小程序样式确认不改变AI生产范围；占位资源会在质检通过后自动替换。</p></aside></div>';
+      document.getElementById('saveMini').onclick = function(){
+        appState.miniConfirmed=true;
+        if(appState.finalAccepted) appState.orderStatus='completed';
+        addNotification('小程序','《'+appState.book.title+'》小程序样式已确认','当前正式版本已保存，真实资源将自动替换占位。','mini');
+        renderMini();renderProduction();renderShelf();showToast('小程序样式已保存');
+      };
+    }
+
+    function renderMembers() {
+      const roles = [
+        ['管','出版社管理员','#426d55','全社图书、生产、验收和成员权限'],
+        ['编','责任编辑','#416a8c','创建图书、调整目录、确认样书'],
+        ['审','内容验收员','#a65543','查看真实资源、通过或驳回'],
+        ['运','租户运营','#b7833e','小程序配置、数据看板和投放']
+      ];
+      document.getElementById('membersContent').innerHTML =
+        '<div class="section-head"><div><span class="kicker">租户内RBAC</span><h2>角色卡片与数据范围</h2><p>不同角色在同一生产工单中承担建书、样书确认、最终验收和页面配置任务。</p></div><button class="btn primary">邀请成员</button></div><div class="role-grid">' +
+        roles.map(function(r){return '<article class="role-card"><i style="--role:'+r[2]+'">'+r[0]+'</i><strong>'+r[1]+'</strong><p>'+r[3]+'</p><span class="status-pill">晨星出版社</span></article>';}).join('') + '</div>';
+    }
+
+    function noticeColor(type) {
+      return type === '样书' ? '#426d55' : type === '验收' ? '#a65543' : type === '修改' ? '#765b82' : type === '小程序' ? '#b7833e' : '#416a8c';
+    }
+
+    function noticeMarkup(notice) {
+      return '<button type="button" class="notice-row ' + (notice.unread?'unread':'') + '" data-notice="' + notice.id + '" style="--notice:' + noticeColor(notice.type) + '"><i>' + notice.type.slice(0,1) + '</i><span><strong>' + escapeHtml(notice.title) + '</strong><span>' + escapeHtml(notice.text) + '</span></span><time>' + notice.time + '</time></button>';
+    }
+
+    function renderNotifications() {
+      const unread = appState.notifications.filter(function(n){return n.unread;}).length;
+      const badge = document.getElementById('noticeBadge');
+      badge.textContent = unread;
+      badge.classList.toggle('hidden', unread===0);
+      document.getElementById('noticeDropdownList').innerHTML = appState.notifications.slice(0,5).map(noticeMarkup).join('');
+      document.querySelectorAll('[data-notice]').forEach(function(button){button.onclick=function(){openNotice(button.dataset.notice);};});
+      if (appState.view === 'notifications') renderNotificationsPage();
+    }
+
+    function renderNotificationsPage() {
+      document.getElementById('notificationsContent').innerHTML =
+        '<div class="section-head"><div><span class="kicker">仅当前成员可见</span><h2>站内信通知中心</h2><p>样书、生产、质检、验收和修改任务都会在这里召回负责人。</p></div><button type="button" class="btn" id="readAllNotices">全部已读</button></div><div class="notice-list">' + appState.notifications.map(noticeMarkup).join('') + '</div>';
+      document.getElementById('readAllNotices').onclick=function(){appState.notifications.forEach(function(n){n.unread=false;});renderNotifications();};
+      document.querySelectorAll('[data-notice]').forEach(function(button){button.onclick=function(){openNotice(button.dataset.notice);};});
+    }
+
+    function openNotice(id) {
+      const notice=appState.notifications.find(function(n){return n.id===id;});
+      if(!notice)return;
+      notice.unread=false;
+      document.getElementById('noticeDropdown').classList.remove('active');
+      renderNotifications();
+      if(notice.target==='sample')openReader();
+      else setView(notice.target||'notifications');
+    }
+
+    function changeAfterProductionDialog() {
+      openModal('<h3>修改将生成电子样书 V' + (appState.sampleVersion+1) + '</h3><p>目录、二维码映射或AI能力变更会暂停受影响任务，未受影响任务继续执行。</p><div class="impact-list"><div>受影响：目录映射、二维码资源关系、AI视频任务</div><div>继续运行：已完成且映射未变化的整体解读</div><div>旧样书V' + appState.sampleVersion + '保留审计记录，但不再作为当前版本</div></div><div class="modal-actions"><button class="btn" id="modalCancel">取消</button><button class="btn danger" id="confirmVersionChange">确认生成V' + (appState.sampleVersion+1) + '</button></div>');
+      document.getElementById('modalCancel').onclick=closeModal;
+      document.getElementById('confirmVersionChange').onclick=function(){
+        closeModal();clearProductionTimers();appState.sampleVersion+=1;appState.sampleConfirmed=false;appState.orderStatus='pending_sample_generation';appState.timeline.unshift({title:'样书V'+appState.sampleVersion+'正在生成',text:'受影响任务已暂停，未受影响任务继续',done:true});document.getElementById('readerOverlay').classList.remove('active');setView('production');
+        setTimeout(function(){appState.orderStatus='pending_sample_confirmation';addNotification('样书','电子样书V'+appState.sampleVersion+'等待确认','请重新确认变更后的目录和二维码方案。','sample');renderProduction();renderShelf();},1800);
+      };
+    }
+
+    document.getElementById('wizardNext').onclick=nextWizardStep;
+    document.getElementById('wizardBack').onclick=function(){if(appState.wizardStep>0){appState.wizardStep-=1;renderWizard();}};
+    document.getElementById('newBookBtn').onclick=startNewBook;
+    document.querySelectorAll('[data-view]').forEach(function(button){button.onclick=function(){setView(button.dataset.view);};});
+    document.getElementById('readerClose').onclick=function(){document.getElementById('readerOverlay').classList.remove('active');};
+    document.getElementById('confirmSampleBtn').onclick=confirmSampleDialog;
+    document.getElementById('previewMiniFromReader').onclick=previewMiniModal;
+    document.getElementById('readerChangeAfterProduction').onclick=changeAfterProductionDialog;
+    document.getElementById('addQrNode').onclick=function(){
+      const node={id:'qr-'+Date.now(),label:'新增正文节点',page:36,source:'手动新增',x:68,y:60,size:120,style:'classic',text:'扫码查看数字资源',resource:selectedCapabilities()[0].id};
+      appState.qrNodes.push(node);appState.selectedQrId=node.id;renderReader();showToast('已新增二维码节点');
+    };
+    document.getElementById('modalOverlay').onclick=function(event){if(event.target===document.getElementById('modalOverlay'))closeModal();};
+    document.getElementById('noticeBell').onclick=function(event){event.stopPropagation();document.getElementById('noticeDropdown').classList.toggle('active');renderNotifications();};
+    document.getElementById('viewAllNotices').onclick=function(){document.getElementById('noticeDropdown').classList.remove('active');setView('notifications');};
+    document.addEventListener('click',function(event){if(!event.target.closest('.notice-shell'))document.getElementById('noticeDropdown').classList.remove('active');});
+
+    renderDashboard();
+    renderShelf();
+    renderProduction();
+    renderMini();
+    renderMembers();
+    renderNotifications();
+  </script>
+</body>
+</html>
